@@ -79,9 +79,15 @@ const pixelDiff = async ([a, b]) => {
   const r = new FileReader(), blob = await c.convertToBlob({ type: 'image/png' });
   return [n, m, await new Promise(ok => { r.onload = () => ok(r.result); r.readAsDataURL(blob); })];
 };
+// page.screenshot 대신 Chrome 의 빠른 PNG 압축으로 찍는다. 화소는 같고 파일이 더 크다
+const grab = async page => {
+  page.cdp ??= await page.context().newCDPSession(page);
+  const { data } = await page.cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, clip: { x: 0, y: 0, width: W, height: H, scale: 1 } });
+  return Buffer.from(data, 'base64');
+};
 const shot = async (page, t, file) => {
   await page.evaluate(t => window.seek(t), t);
-  await page.screenshot({ path: file, clip: { x: 0, y: 0, width: W, height: H } });
+  writeFileSync(file, await grab(page));
 };
 
 if (snaps) {
@@ -103,11 +109,11 @@ if (snaps) {
     // 차이 지도(det-t*.png)를 남긴다. 가장자리에 흩어진 빨간 점은 그리기 오차, 덩어리는 요소의 어긋남이다. 처음에는 경고만 한다
     const p2 = await open(), cmp = await browser.newPage(), LIMIT = Math.round(W * H * 0.001);
     await p2.evaluate(t => window.seek(t), DUR / 2);
-    await p2.screenshot({ clip: { x: 0, y: 0, width: W, height: H } });  // 가운데 시각을 실제로 한 번 그려 그리기 이력을 첫 페이지와 다르게 만든다
+    await grab(p2);  // 가운데 시각을 실제로 한 번 그려 그리기 이력을 첫 페이지와 다르게 만든다
     const diffs = [], detFile = t => snapFile(t).replace(/t(\d[\d.]*\.png)$/, 'det-t$1');
     for (const t of [...snaps].reverse()) {
       await p2.evaluate(t => window.seek(t), t);
-      const b = await p2.screenshot({ clip: { x: 0, y: 0, width: W, height: H } });
+      const b = await grab(p2);
       const [n, m, map] = await cmp.evaluate(pixelDiff, [readFileSync(snapFile(t)).toString('base64'), b.toString('base64')]);
       if (map) writeFileSync(detFile(t), Buffer.from(map.split(',')[1], 'base64'));
       diffs.unshift([t, n, m]);
