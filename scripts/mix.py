@@ -23,7 +23,8 @@ if vo:
         n = add(vo['file'])
         fc.append(f'[{n}:a]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.02,afade=t=out:st={b-a-0.04}:d=0.04,adelay={int(at*1000)}:all=1[v{i}]')
         labels.append(f'[v{i}]')
-    fc.append(f'{"".join(labels)}amix=inputs={len(labels)}:normalize=0,volume={vo.get("gain", 1.5)},apad=whole_dur={DUR},asplit=2[vo][vok]')
+    # aformat · 목소리가 1채널이면 마지막 amix 가 음악까지 1채널로 합친다. 마지막 amix 뒤에 두면 이미 늦다
+    fc.append(f'{"".join(labels)}amix=inputs={len(labels)}:normalize=0,aformat=channel_layouts=stereo,volume={vo.get("gain", 1.5)},apad=whole_dur={DUR},asplit=2[vo][vok]')
     mix.append('[vo]')
 
 # 음악: 필요하면 한 구간을 잘라 길이를 맞추고, 영상 시간 기준으로 음량을 올린다
@@ -105,7 +106,8 @@ if not mix:  # 소리 파일이 하나도 없으면 (ElevenLabs 를 쓰지 않�
     inputs.extend(['-f', 'lavfi', '-t', str(DUR), '-i', 'anullsrc=r=48000:cl=stereo'])
     fc.append(f'[{inputs.count("-i")}:a]anull[sil]'); mix.append('[sil]')
 
-fc.append(f'{"".join(mix)}amix=inputs={len(mix)}:normalize=0,alimiter=limit=0.8,atrim=0:{DUR},afade=t=out:st={DUR-0.6}:d=0.6[out]')
+# level=0 · 기본값(켜짐)이면 제한한 뒤 소리를 다시 키워서 최고점이 0dB 를 넘는다
+fc.append(f'{"".join(mix)}amix=inputs={len(mix)}:normalize=0,alimiter=limit=0.8:level=0,atrim=0:{DUR},afade=t=out:st={DUR-0.6}:d=0.6[out]')
 out = os.path.join(DIR, 'renders/video.mp4')
 cmd = ['ffmpeg', '-y', '-v', 'error', '-framerate', str(FPS), '-i', os.path.join(DIR, 'renders/frames/f%05d.png'), *inputs,
        '-filter_complex', ';'.join(fc), '-map', '0:v', '-map', '[out]', '-c:v', 'libx264', '-crf', '16', '-preset', 'slow',
