@@ -36,6 +36,7 @@ vendor/handdrawn/        canvas 손그림·수채 키트 hand.js (전역 HAND). 
 vendor/three-looks/      three.js 재질·후처리 키트 looks.js (전역 LOOKS). 유리·액체 금속·클레이·망점·홀로그램 + bloom. 쓰는 영상만 assets/ 로 복사한다. demo/ 는 시험 페이지
 vendor/paper/texture.js  종이 결 타일 texTile · 필름 그레인 grainLayer. 콜라주·손그림 톤에서 필요한 함수만 복사해 쓴다
 templates/starter/       새 영상의 본보기 (가상 앱 소개 14초). src/index.html 뼈대, video.json(무음), video.audio-example.json(소리 형식), Pretendard 글꼴 + OFL
+.claude/agents/bulk-worker.md  같은 일을 여러 항목에 되풀이할 때 띄우는 하위 에이전트 (Opus · effort high · 커넥터 도구 없음). 분석 노트 편당 비용이 Fable · max 의 약 9분의 1이었다
 .claude/skills/codex-image/  AI 이미지 생성 스킬 (MIT, 원작자 wjb127). Codex CLI 로그인이 필요하다
 videos/<id>/             영상 한 편 (git 에 넣지 않는다 · 고객 자료와 생성 음원이 들어 있다)
   FACTS.md  STORYBOARD.md  video.json
